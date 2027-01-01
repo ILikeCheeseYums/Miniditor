@@ -1,49 +1,26 @@
-/// Application.
-pub mod app;
+use std::io;
+use ratatui::{
+    crossterm::event::{self, Event, KeyCode, KeyEventKind},
+    widgets::{Block, Borders},
+};
 
-/// Terminal events handler.
-pub mod event;
 
-/// Widget renderer.
-pub mod ui;
 
-/// Terminal user interface.
-pub mod tui;
+fn main()->io::Result<()>{
+    ratatui::run(|mut terminal| loop {
+        terminal.draw(|frame| {
+            let editor_box = Block::default()
+                .borders(Borders::ALL)
+                .title(" miniditor (press q to quit) ");
+            frame.render_widget(editor_box, frame.area());
+        })?;
 
-/// Application updater.
-pub mod update;
-use app::App;
-use color_eyre::Result;
-use event::{Event, EventHandler};
-use ratatui::{backend::CrosstermBackend, Terminal};
-use tui::Tui;
-use update::update;
-
-fn main() -> Result<()> {
-    // Create an application.
-    let mut app = App::new();
-
-    // Initialize the terminal user interface.
-    let backend = CrosstermBackend::new(std::io::stderr());
-    let terminal = Terminal::new(backend)?;
-    let events = EventHandler::new(250);
-    let mut tui = Tui::new(terminal, events);
-    tui.enter()?;
-
-    // Start the main loop.
-    while !app.should_quit {
-        // Render the user interface.
-        tui.draw(&mut app)?;
-        // Handle events.
-        match tui.events.next()? {
-            Event::Tick => {}
-            Event::Key(key_event) => update(&mut app, key_event),
-            Event::Mouse(_) => {}
-            Event::Resize(_, _) => {}
-        };
-    }
-
-    // Exit the user interface.
-    tui.exit()?;
-    Ok(())
+        if let Event::Key(key) = event::read()? {
+            if key.kind == KeyEventKind::Press
+                && matches!(key.code, KeyCode::Char('q') | KeyCode::Esc)
+            {
+                break Ok(());
+            }
+        }
+    })
 }
